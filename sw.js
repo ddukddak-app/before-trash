@@ -1,4 +1,4 @@
-const CACHE = "before-trash-v1";
+const CACHE = "before-trash-v2";
 const ASSETS = [
   "./",
   "./index.html",

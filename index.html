@@ -360,6 +360,32 @@
   <div class="toast" id="toast"></div>
 
   <script type="module" src="./src/main.js"></script>
+  <!-- 영수증 품목별 연속 기한 촬영 모달 (다른 조작 없이 찍고 다음으로 쑉!) -->
+  <div id="seqScanBackdrop" class="seq-backdrop" hidden>
+    <div class="seq-sheet" role="dialog" aria-modal="true" aria-labelledby="seqItemName">
+      <div class="seq-top">
+        <span class="seq-progress-text" id="seqProgressText">1 / 1</span>
+        <span class="seq-free-badge">0원 무료 인식</span>
+        <button type="button" class="seq-close" id="seqCloseBtn" aria-label="닫기">✕</button>
+      </div>
+      <div class="seq-bar-track"><div class="seq-bar-fill" id="seqBarFill"></div></div>
+      <div class="seq-body">
+        <div class="seq-storage" id="seqItemStorage">냉장</div>
+        <h2 class="seq-name" id="seqItemName">품목명</h2>
+        <div class="seq-date-pill" id="seqDatePill">현재 기한: 확인 전</div>
+        <div class="seq-status" id="seqStatus">유통기한·소비기한 날짜를 가까이 찍어 주세요</div>
+      </div>
+      <input type="file" id="seqCameraInput" accept="image/*" capture="environment" hidden>
+      <button type="button" class="seq-primary-btn" id="seqSnapBtn">
+        📷 찍고 다음
+      </button>
+      <div class="seq-actions">
+        <button type="button" class="seq-sub-btn" id="seqSkipBtn">건너뛰기</button>
+        <button type="button" class="seq-sub-btn" id="seqDoneBtn">나중에 할게요</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
