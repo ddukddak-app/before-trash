@@ -1,0 +1,18 @@
+{
+  "name": "버리기전 - 유통기한·소비기한 관리",
+  "short_name": "버리기전",
+  "description": "영수증·유통기한 사진 찍으면 자동으로 기한을 읽어 주는 냉장·냉동·실온 관리 웹앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1F1A17",
+  "theme_color": "#1F1A17",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
