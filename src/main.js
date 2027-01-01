@@ -255,6 +255,15 @@ function renderList() {
     if (it.note) main.appendChild(el("div", "item-note", it.note));
     btn.appendChild(main);
 
+    const camBtn = el("span", "item-cam-btn", "📷");
+    camBtn.setAttribute("role", "button");
+    camBtn.setAttribute("aria-label", `${it.name} 기한 사진 찍기`);
+    camBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startSeqScan([it]);
+    });
+    btn.appendChild(camBtn);
+
     btn.addEventListener("click", () => openItemModal(it, null, false));
     listEl.appendChild(btn);
   });
@@ -958,8 +967,8 @@ function saveReceiptItems() {
     showToast("저장할 품목을 체크해 주세요");
     return;
   }
-  valid.forEach((r) => {
-    saveItem({
+  const savedItems = valid.map((r) => {
+    const it = {
       id: newId(),
       name: r.name.trim(),
       storage: r.storage || "냉장",
@@ -970,11 +979,127 @@ function saveReceiptItems() {
       photo: "",
       source: "receipt",
       updatedAt: Date.now(),
-    });
+    };
+    saveItem(it);
+    return it;
   });
   closeReceiptModal();
   renderList();
-  showToast(`${valid.length}개 품목을 저장했어요`);
+  showToast(`${savedItems.length}개 저장 완료! 바로 품목별 기한 찍을게요`);
+  startSeqScan(savedItems);
+}
+
+// ── 영수증 품목별 연속 기한 촬영 (0원 무료 Tesseract.js) ─────────
+let seqQueue = [];
+let seqIdx = 0;
+let seqBusy = false;
+
+function renderSeqModal() {
+  const backdrop = $("seqScanBackdrop");
+  if (!backdrop) return;
+  if (seqIdx >= seqQueue.length) {
+    closeSeqScan(true);
+    return;
+  }
+  const it = seqQueue[seqIdx];
+  const total = seqQueue.length;
+  $("seqProgressText").textContent = `${seqIdx + 1} / ${total}`;
+  $("seqBarFill").style.width = `${Math.round(((seqIdx + 1) / total) * 100)}%`;
+  $("seqItemStorage").textContent = `${it.storage || "냉장"} · ${it.qty || "1개"}`;
+  $("seqItemName").textContent = it.name;
+  const cur = it.useDate || it.sellDate || "";
+  $("seqDatePill").textContent = cur ? `현재 기한: ${cur}` : "현재 기한: 아직 없음";
+  const st = $("seqStatus");
+  st.className = "seq-status";
+  st.textContent = "날짜 부분을 가까이 찍으면 0원으로 읽고 바로 다음으로 넘어가요";
+  const snapBtn = $("seqSnapBtn");
+  snapBtn.disabled = false;
+  snapBtn.textContent = seqIdx + 1 < total ? "📷 찍고 다음" : "📷 찍고 끝내기";
+  backdrop.hidden = false;
+}
+
+function startSeqScan(items) {
+  if (!Array.isArray(items) || items.length === 0) return;
+  seqQueue = items;
+  seqIdx = 0;
+  seqBusy = false;
+  renderSeqModal();
+}
+
+function closeSeqScan(finished = false) {
+  const backdrop = $("seqScanBackdrop");
+  if (backdrop) backdrop.hidden = true;
+  seqBusy = false;
+  renderList();
+  if (finished) showToast("품목별 기한 촬영이 모두 끝났어요! 🎉");
+}
+
+function handleSeqFileChange(e) {
+  const input = e.target;
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file || seqBusy || seqIdx >= seqQueue.length) return;
+  seqBusy = true;
+  const it = seqQueue[seqIdx];
+  const snapBtn = $("seqSnapBtn");
+  const st = $("seqStatus");
+  snapBtn.disabled = true;
+  snapBtn.textContent = "날짜 읽는 중…";
+  st.className = "seq-status";
+  st.textContent = "0원 무료 인식으로 읽는 중이에요…";
+
+  recognizeImage(file, {
+    mode: "date",
+    onStatus: (msg) => {
+      st.textContent = msg;
+    },
+  })
+    .then((res) => {
+      if (!res.ok) {
+        st.className = "seq-status warn";
+        st.textContent = "날짜를 못 읽었어요. 밝은 곳에서 가까이 다시 찍거나 건너뛰기 해 주세요.";
+        snapBtn.disabled = false;
+        snapBtn.textContent = "📷 다시 찍기";
+        seqBusy = false;
+        return;
+      }
+      const parsed = guessExpiry(res.text || "");
+      const picked = parsed.useDate || parsed.sellDate || "";
+      if (!picked) {
+        st.className = "seq-status warn";
+        st.textContent = `글자는 읽었지만 날짜를 못 찾았어요 (${String(res.text || "").slice(0, 24)})`;
+        snapBtn.disabled = false;
+        snapBtn.textContent = "📷 다시 찍기";
+        seqBusy = false;
+        return;
+      }
+      const updated = {
+        ...it,
+        sellDate: parsed.sellDate || it.sellDate || "",
+        useDate: parsed.useDate || (!parsed.sellDate ? picked : it.useDate) || picked,
+        updatedAt: Date.now(),
+      };
+      saveItem(updated);
+      seqQueue[seqIdx] = updated;
+      $("seqDatePill").textContent = `인식됨: ${picked}`;
+      st.className = "seq-status ok";
+      st.textContent = res.engine === "local-free"
+        ? `✓ ${picked} 자동 저장! (0원 무료 인식)`
+        : `✓ ${picked} 자동 저장!`;
+      renderList();
+      setTimeout(() => {
+        seqBusy = false;
+        seqIdx += 1;
+        renderSeqModal();
+      }, 650);
+    })
+    .catch(() => {
+      st.className = "seq-status warn";
+      st.textContent = "인식 중 오류가 났어요. 다시 찍거나 건너뛰기 해 주세요.";
+      snapBtn.disabled = false;
+      snapBtn.textContent = "📷 다시 찍기";
+      seqBusy = false;
+    });
 }
 
 // ── 임박 품목 공유 / 메모 복사 ────────────────────────────────
@@ -1188,6 +1313,22 @@ function bindEvents() {
     const ok = await copyText($("memoText").value);
     showToast(ok ? "메모를 복사했어요" : "복사가 안 되면 글자를 길게 눌러 복사해 주세요");
   });
+
+  // 영수증 품목별 연속 촬영 모달
+  if ($("seqSnapBtn")) {
+    $("seqSnapBtn").addEventListener("click", () => {
+      if (seqBusy) return;
+      $("seqCameraInput").click();
+    });
+    $("seqCameraInput").addEventListener("change", handleSeqFileChange);
+    $("seqSkipBtn").addEventListener("click", () => {
+      if (seqBusy) return;
+      seqIdx += 1;
+      renderSeqModal();
+    });
+    $("seqDoneBtn").addEventListener("click", () => closeSeqScan(false));
+    $("seqCloseBtn").addEventListener("click", () => closeSeqScan(false));
+  }
 }
 
 // ── 시작 ──────────────────────────────────────────────────────

@@ -217,11 +217,115 @@ export function fileToJpegDataUrl(file, { maxSize = OCR_MAX_IMAGE_SIZE, quality 
   });
 }
 
+// ── 무료·무제한 온디바이스 날짜 인식 (Tesseract.js, 서버 호출 0회) ──
+let tesseractLoadPromise = null;
+let tesseractWorkerPromise = null;
+
+function loadTesseractScript() {
+  if (globalThis.Tesseract) return Promise.resolve(globalThis.Tesseract);
+  if (tesseractLoadPromise) return tesseractLoadPromise;
+  tesseractLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.async = true;
+    s.onload = () => (globalThis.Tesseract ? resolve(globalThis.Tesseract) : reject(new Error("no_tesseract")));
+    s.onerror = () => {
+      tesseractLoadPromise = null;
+      reject(new Error("tesseract_load_failed"));
+    };
+    document.head.appendChild(s);
+  });
+  return tesseractLoadPromise;
+}
+
+async function getDateWorker(onStatus) {
+  if (tesseractWorkerPromise) return tesseractWorkerPromise;
+  if (onStatus) onStatus("무료 글자 인식 준비 중… (처음 1회만 잠깐 걸려요)");
+  tesseractWorkerPromise = (async () => {
+    const T = await loadTesseractScript();
+    const worker = await T.createWorker("eng");
+    await worker.setParameters({
+      tessedit_char_whitelist: "0123456789./-: ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    });
+    return worker;
+  })().catch((e) => {
+    tesseractWorkerPromise = null;
+    throw e;
+  });
+  return tesseractWorkerPromise;
+}
+
+/** 날짜 사진 전처리: 크기 축소 + 흑백 변환 + 대비 강화로 찍힌 글씨를 또렷하게 */
+export function fileToEnhancedDateCanvas(file, maxSize = 1200) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read_failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("decode_failed"));
+      img.onload = () => {
+        const iw = img.width || 1;
+        const ih = img.height || 1;
+        const scale = Math.min(1, maxSize / Math.max(iw, ih));
+        const w = Math.max(1, Math.round(iw * scale));
+        const h = Math.max(1, Math.round(ih * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("no_canvas"));
+        ctx.drawImage(img, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const d = id.data;
+        let min = 255, max = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (g < min) min = g;
+          if (g > max) max = g;
+        }
+        const span = Math.max(1, max - min);
+        for (let i = 0; i < d.length; i += 4) {
+          let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          g = ((g - min) / span) * 255;
+          g = g > 135 ? Math.min(255, g * 1.15) : Math.max(0, g * 0.8);
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+        ctx.putImageData(id, 0, 0);
+        resolve(canvas);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/** 폰 안에서 0원·무제한으로 날짜 숫자/영문 읽기 */
+export async function recognizeDateLocal(file, { onStatus } = {}) {
+  try {
+    const worker = await getDateWorker(onStatus);
+    if (onStatus) onStatus("날짜 읽는 중 (무료·서버 사용 안 함)…");
+    const canvas = await fileToEnhancedDateCanvas(file, 1200);
+    const { data } = await worker.recognize(canvas);
+    const text = String((data && data.text) || "").trim();
+    if (!text) return { ok: false, code: "no_text", message: "날짜 글자를 찾지 못했어요." };
+    return { ok: true, text, mode: "date", engine: "local-free" };
+  } catch (e) {
+    return { ok: false, code: "local_error", message: "무료 인식에 문제가 생겼어요." };
+  }
+}
+
 /**
  * 사진 파일 → 자동 글자 인식 (앱에서 부르는 대표 함수)
- * 반환: { ok: true, text, mode, raw } | { ok: false, code, message }
+ *  - mode === "date" && !forceCloud : 폰 내장 무료 Tesseract.js (0원·무제한!)
+ *  - mode === "receipt" || forceCloud : Google Cloud Vision (Supabase 중계)
  */
-export async function recognizeImage(file, { mode = "receipt", ...opts } = {}) {
+export async function recognizeImage(file, { mode = "receipt", forceCloud = false, onStatus, ...opts } = {}) {
+  if (mode === "date" && !forceCloud) {
+    const localRes = await recognizeDateLocal(file, { onStatus });
+    if (localRes.ok) return localRes;
+    // 로컬 인식 실패 시 Cloud Vision 이 켜져 있으면 폴백
+    if (!isOcrConfigured()) return localRes;
+  }
   if (!isOcrConfigured()) {
     return { ok: false, code: "not_configured", message: errorMessageFor("not_configured") };
   }

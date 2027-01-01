@@ -924,3 +924,154 @@ a { color: inherit; text-decoration: none; }
   .add-btn { font-size: 12px; }
   .row-2 { grid-template-columns: 1fr; }
 }
+
+/* ── 영수증 품목별 연속 기한 촬영 모달 ── */
+.seq-backdrop[hidden] { display: none !important; }
+.seq-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 12, 10, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.seq-sheet {
+  width: 100%;
+  max-width: 400px;
+  background: #FFFDF9;
+  border-radius: 24px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  color: #1F1A17;
+}
+.seq-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.seq-progress-text {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1F1A17;
+}
+.seq-free-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0F766E;
+  background: #CCFBF1;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.seq-close {
+  margin-left: auto;
+  border: 0;
+  background: #F3EDE5;
+  color: #5C5047;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seq-bar-track {
+  width: 100%;
+  height: 7px;
+  background: #EFE7DC;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.seq-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #E85D3F, #F59E0B);
+  transition: width 0.25s ease;
+}
+.seq-body {
+  text-align: center;
+  padding: 6px 4px 20px;
+}
+.seq-storage {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #7C6A5B;
+  background: #F4EDE3;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+.seq-name {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.seq-date-pill {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4B4038;
+  background: #F7F2EA;
+  padding: 6px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.seq-status {
+  font-size: 14px;
+  color: #6B5D52;
+  min-height: 22px;
+  line-height: 1.45;
+}
+.seq-status.ok { color: #0F766E; font-weight: 700; }
+.seq-status.warn { color: #C2410C; font-weight: 600; }
+.seq-primary-btn {
+  width: 100%;
+  border: 0;
+  border-radius: 16px;
+  padding: 18px 16px;
+  background: #1F1A17;
+  color: #FFFFFF;
+  font-size: 19px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(31, 26, 23, 0.22);
+}
+.seq-primary-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.seq-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.seq-sub-btn {
+  flex: 1;
+  border: 1px solid #E2D8CB;
+  background: #FFFFFF;
+  color: #5C5047;
+  border-radius: 12px;
+  padding: 12px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.item-cam-btn {
+  flex-shrink: 0;
+  border: 1px solid #E4DBD0;
+  background: #FFF9F2;
+  color: #1F1A17;
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  margin-left: 6px;
+}
