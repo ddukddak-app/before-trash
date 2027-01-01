@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1F1A17">
+  <title>버리기전</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="버리기전">
+</head>
+<body>
+  <!-- 인라인 SVG 아이콘 모음 (외부 이미지 없이 깔끔하게 표시) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7"/></symbol>
+    <symbol id="glyph-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.2"/></symbol>
+    <symbol id="glyph-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h4"/></symbol>
+    <symbol id="glyph-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="M4 17l5-5 3.5 3.5L15 13l5 4.5"/></symbol>
+    <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.9 12.2h9.2L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="glyph-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="glyph-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17.5" cy="18.5" r="2.4"/><path d="M8.6 10.8l6.8-4M8.6 13.2l6.8 4"/></symbol>
+    <symbol id="glyph-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="glyph-fridge" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.2"/><path d="M6 10h12M9 6.2v1.6M9 12.6v2.4"/></symbol>
+    <symbol id="glyph-snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M12 6l-2 2M12 6l2 2M12 18l-2-2M12 18l2-2M5 9.5l1 2.4M19 9.5l-1 2.4M5 14.5l1-2.4M19 14.5l-1-2.4"/></symbol>
+    <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/></symbol>
+  </svg>
+
+  <div class="wrap">
+    <!-- 상단 요약 -->
+    <section class="hero" aria-label="버리기전 기한 요약">
+      <div class="hero-top">
+        <div class="hero-title-row">
+          <span class="hero-pic" aria-hidden="true">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-fridge"></use></svg>
+          </span>
+          <div>
+            <h1 class="hero-name">버리기전</h1>
+            <div class="hero-sub">냉장·냉동·실온, 기한을 한눈에</div>
+          </div>
+        </div>
+        <span class="hero-pill" id="heroPill">D-3 이내</span>
+      </div>
+
+      <div class="hero-big-row">
+        <span class="hero-big" id="urgentCount">0</span>
+        <span class="hero-unit">개 확인 필요</span>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <span class="stat-label">유통기한 임박</span>
+          <span class="stat-val" id="sellUrgent">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">소비기한 임박</span>
+          <span class="stat-val" id="useUrgent">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">보관 중 전체</span>
+          <span class="stat-val" id="totalCount">0</span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button class="hero-btn" id="shareUrgentBtn" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-share"></use></svg>
+          <span>임박 품목 공유</span>
+        </button>
+        <button class="hero-btn" id="copyUrgentBtn" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-copy"></use></svg>
+          <span>메모 복사</span>
+        </button>
+      </div>
+
+      <p class="hero-note">유통기한(판매 가능)과 소비기한(섭취 가능)을 함께 관리해요. 냉장·냉동·실온 모두 한곳에!</p>
+    </section>
+
+    <!-- 빠른 등록 -->
+    <section class="card" aria-label="빠른 등록">
+      <h2 class="card-title">빠른 등록 <span class="card-sub">사진만 찍으면 날짜를 읽어 드려요</span></h2>
+      <div class="add-grid">
+        <button type="button" class="add-btn primary" id="openReceiptBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg>
+          <span>영수증<br>찍고 추가</span>
+        </button>
+        <button type="button" class="add-btn" id="openCameraBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-camera"></use></svg>
+          <span>상품·기한<br>촬영 추가</span>
+        </button>
+        <button type="button" class="add-btn" id="openManualBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          <span>직접<br>입력 추가</span>
+        </button>
+      </div>
+      <div class="ocr-hint" id="ocrReadyHint"></div>
+      <div class="preset-label">자주 사는 품목 · 누르면 바로 추가돼요</div>
+      <div class="preset-strip" id="presetStrip" aria-label="자주 사는 품목 원탭 추가"></div>
+    </section>
+
+    <!-- 필터 & 검색 -->
+    <section class="controls" aria-label="필터 및 검색">
+      <div class="filter-strip" id="filterStrip">
+        <button type="button" class="chip active" data-filter="all">전체</button>
+        <button type="button" class="chip" data-filter="urgent">임박·만료 (D-3)</button>
+        <button type="button" class="chip" data-filter="냉장">냉장</button>
+        <button type="button" class="chip" data-filter="냉동">냉동</button>
+        <button type="button" class="chip" data-filter="실온">실온</button>
+      </div>
+      <div class="search-wrap">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="품목 이름 검색" autocomplete="off">
+      </div>
+    </section>
+
+    <!-- 품목 목록 -->
+    <div class="list-head">
+      <span class="count-label" id="listCountLabel">0개 품목</span>
+      <span class="count-sub">기한 임박 순</span>
+    </div>
+    <section class="list" id="itemList" aria-label="보관 품목 목록"></section>
+
+    <!-- 안내 -->
+    <section class="card" aria-label="유통기한과 소비기한 차이">
+      <h2 class="card-title">유통기한 vs 소비기한 기준</h2>
+      <p class="guide-note">
+        <strong>유통기한</strong>은 마트에서 팔 수 있는 기한이고, <strong>소비기한</strong>은 미개봉·적정 보관 시 안전하게 먹을 수 있는 기한이에요.
+        자주 사는 품목 버튼을 누르면 일반적인 참고일이 자동으로 채워져요. (개봉 후이거나 냄새·색·모양이 이상하면 바로 버리세요!)
+      </p>
+      <p class="guide-note">
+        처음에는 이해하기 쉽게 <strong>예시 품목</strong>이 들어 있어요. 눌러서 고치거나 삭제하고, 내 물건으로 채워 보세요.
+        품목은 이 기기에만 저장돼요.
+      </p>
+    </section>
+  </div>
+
+  <!-- 하단 고정 버튼 -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button type="button" class="bar-btn primary" id="bottomAddBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+        <span>품목 추가</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 품목 추가/수정 시트 -->
+  <div class="backdrop" id="itemModal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="itemModalTitle">품목 추가</h2>
+          <div class="sheet-sub">사진을 찍으면 날짜를 자동으로 채워 드려요</div>
+        </div>
+        <button type="button" class="icon-btn" id="closeItemModal" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="photo-box">
+        <div class="photo-preview" id="itemPhotoBox">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-camera"></use></svg>
+        </div>
+        <div class="photo-actions">
+          <span class="photo-hint">상품 앞면과 기한 날짜가 함께 보이게 찍어 보세요.</span>
+          <div class="photo-btn-row">
+            <label class="upload-label">
+              <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-camera"></use></svg>
+              <span>사진 찍기</span>
+              <input type="file" id="itemPhotoCamera" accept="image/*" capture="environment">
+            </label>
+            <label class="upload-label">
+              <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-image"></use></svg>
+              <span>앨범에서 선택</span>
+              <input type="file" id="itemPhotoAlbum" accept="image/*">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ocr-box" id="itemOcrBox">
+        <div class="ocr-status" id="itemOcrStatus">사진을 찍으면 기한 날짜를 자동으로 찾아 드려요.</div>
+        <div class="ocr-date-row" id="itemOcrDateRow" style="display:none"></div>
+        <details class="ocr-details" id="itemOcrTextWrap" style="display:none">
+          <summary>인식된 글자 보기</summary>
+          <pre id="itemOcrText"></pre>
+        </details>
+        <div class="paste-box" id="itemOcrPasteWrap" style="display:none">
+          <textarea id="itemOcrPasteInput" class="paste-input" rows="2" placeholder="사진 속 글자를 붙여넣거나 직접 적어 주세요 (예: 소비기한 2026.12.31)"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="mini-btn" id="itemOcrPasteBtn">글자에서 날짜 찾기</button>
+            <button type="button" class="mini-btn ghost" id="itemOcrSampleBtn">예시 글자</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fName">품목 이름</label>
+        <input id="fName" class="input" type="text" placeholder="예: 서울우유 1L" autocomplete="off">
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <span class="field-label">보관 위치</span>
+          <div class="seg" id="fStorageSeg" role="group" aria-label="보관 위치">
+            <button type="button" class="seg-btn active" data-val="냉장">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-fridge"></use></svg><span>냉장</span>
+            </button>
+            <button type="button" class="seg-btn" data-val="냉동">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-snow"></use></svg><span>냉동</span>
+            </button>
+            <button type="button" class="seg-btn" data-val="실온">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-sun"></use></svg><span>실온</span>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="fQty">수량</label>
+          <input id="fQty" class="input" type="text" placeholder="예: 1개, 500g" value="1개">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fSell">
+          <span>유통기한 (판매 가능)</span>
+          <span class="field-hint" id="fSellHint"></span>
+        </label>
+        <input id="fSell" class="input" type="date">
+        <div class="quick-days" data-target="fSell">
+          <button type="button" class="day-btn" data-days="3">+3일</button>
+          <button type="button" class="day-btn" data-days="7">+7일</button>
+          <button type="button" class="day-btn" data-days="14">+14일</button>
+          <button type="button" class="day-btn" data-days="30">+30일</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fUse">
+          <span>소비기한 (섭취 가능)</span>
+          <button type="button" id="copyPlusBtn" class="label-action">유통기한+참고일 자동</button>
+        </label>
+        <input id="fUse" class="input" type="date">
+        <div class="quick-days" data-target="fUse">
+          <button type="button" class="day-btn" data-days="5">+5일</button>
+          <button type="button" class="day-btn" data-days="10">+10일</button>
+          <button type="button" class="day-btn" data-days="21">+21일</button>
+          <button type="button" class="day-btn" data-days="60">+60일</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="fNote">메모 (선택)</label>
+        <input id="fNote" class="input" type="text" placeholder="예: 개봉 후 3일 내 섭취" autocomplete="off">
+      </div>
+
+      <div class="info-box" id="tipBox" style="display:none"></div>
+
+      <div class="sheet-actions" id="editExtraActions" style="display:none">
+        <button type="button" class="btn-full btn-danger" id="deleteItemBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+          <span>삭제 (소비 완료)</span>
+        </button>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn-full btn-muted" id="cancelItemBtn">취소</button>
+        <button type="button" class="btn-full btn-primary" id="saveItemBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 영수증 일괄 등록 시트 -->
+  <div class="backdrop" id="receiptModal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="receiptModalTitle">영수증 찍고 한 번에 추가</h2>
+          <div class="sheet-sub">영수증 품목을 읽어 체크·수정 후 한 번에 저장해요</div>
+        </div>
+        <button type="button" class="icon-btn" id="closeReceiptModal" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="photo-box">
+        <div class="photo-preview" id="receiptPhotoBox">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-receipt"></use></svg>
+        </div>
+        <div class="photo-actions">
+          <span class="photo-hint">마트 영수증 전체가 잘 보이게 펴서 찍어 주세요.</span>
+          <div class="photo-btn-row">
+            <label class="upload-label">
+              <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-camera"></use></svg>
+              <span>영수증 촬영</span>
+              <input type="file" id="receiptPhotoCamera" accept="image/*" capture="environment">
+            </label>
+            <label class="upload-label">
+              <svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-image"></use></svg>
+              <span>앨범에서 선택</span>
+              <input type="file" id="receiptPhotoAlbum" accept="image/*">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ocr-box">
+        <div class="ocr-status" id="receiptOcrStatus">영수증 사진을 찍으면 품목을 자동으로 정리해 드려요.</div>
+        <details class="ocr-details" id="receiptOcrTextWrap" style="display:none">
+          <summary>인식된 글자 보기</summary>
+          <pre id="receiptOcrText"></pre>
+        </details>
+        <div class="paste-box" id="receiptPasteWrap" style="display:none">
+          <textarea id="receiptPasteInput" class="paste-input" rows="3" placeholder="영수증 글자를 붙여넣거나 직접 적어 주세요 (예: 01. 서울우유 1L 2,980)"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="mini-btn" id="receiptPasteBtn">글자에서 품목 찾기</button>
+            <button type="button" class="mini-btn ghost" id="receiptSampleBtn">예시 영수증 글자</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>추가할 품목 목록 <span class="batch-count" id="batchCountLabel"></span></span>
+          <button type="button" id="addBatchRowBtn" class="label-action">+ 줄 추가</button>
+        </div>
+        <div class="batch-list" id="batchList"></div>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn-full btn-muted" id="cancelReceiptBtn">닫기</button>
+        <button type="button" class="btn-full btn-primary" id="saveBatchBtn">선택 품목 모두 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메모 보기(복사 실패 시 대비) 시트 -->
+  <div class="backdrop" id="memoModal" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="memoModalTitle">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="memoModalTitle">임박 품목 메모</h2>
+        <button type="button" class="icon-btn" id="closeMemoBtn" aria-label="닫기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label class="field-label" for="memoText">아래 글자를 길게 눌러 복사해요</label>
+        <textarea id="memoText" class="textarea" rows="8" readonly></textarea>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-full btn-primary" id="copyMemoBtn">다시 복사하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="./src/main.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
